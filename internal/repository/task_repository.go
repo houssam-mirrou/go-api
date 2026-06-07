@@ -1,0 +1,12 @@
+package repository
+
+import (
+	"context"
+
+	"github.com/houssam-mirrou/task-api/internal/domain"
+)
+
+type TaskRepository interface {
+	Create(ctx context.Context, task domain.CreateTaskRequest) (domain.Task, error)
+	FindAll(ctx context.Context) ([]domain.Task, error)
+}

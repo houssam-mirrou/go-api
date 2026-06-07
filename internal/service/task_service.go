@@ -1,0 +1,36 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	"github.com/houssam-mirrou/task-api/internal/domain"
+	"github.com/houssam-mirrou/task-api/internal/repository"
+)
+
+var ErrInvalidTaskTitle = errors.New("task title is required")
+
+type TaskService struct {
+	repo repository.TaskRepository
+}
+
+func NewTaskService(repo repository.TaskRepository) *TaskService {
+	return &TaskService{
+		repo: repo,
+	}
+}
+
+func (s *TaskService) CreateTask(ctx context.Context, req domain.CreateTaskRequest) (domain.Task, error) {
+	req.Title = strings.TrimSpace(req.Title)
+
+	if req.Title == "" {
+		return domain.Task{}, ErrInvalidTaskTitle
+	}
+
+	return s.repo.Create(ctx, req)
+}
+
+func (s *TaskService) ListTasks(ctx context.Context) ([]domain.Task, error) {
+	return s.repo.FindAll(ctx)
+}
