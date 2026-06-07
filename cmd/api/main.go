@@ -3,12 +3,12 @@ package main
 import (
 	"context"
 	"log"
-	"net/http"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/houssam-mirrou/task-api/internal/config"
 	"github.com/houssam-mirrou/task-api/internal/db"
-	httpHandler "github.com/houssam-mirrou/task-api/internal/handler/http"
+	ginHandler "github.com/houssam-mirrou/task-api/internal/handler/http/gin"
 	postgresRepo "github.com/houssam-mirrou/task-api/internal/repository/postgres"
 	"github.com/houssam-mirrou/task-api/internal/service"
 )
@@ -27,17 +27,29 @@ func main() {
 
 	taskRepo := postgresRepo.NewTaskRepository(pool)
 	taskService := service.NewTaskService(taskRepo)
-	taskHandler := httpHandler.NewTaskHandler(taskService)
+	taskHandler := ginHandler.NewTaskHandler(taskService)
 
-	mux := http.NewServeMux()
+	router := gin.Default()
 
-	mux.HandleFunc("GET /health", httpHandler.HealthHandler)
-	taskHandler.RegisterRoutes(mux)
+	router.GET("/health", ginHandler.HealthHandler)
+	taskHandler.RegisterRoutes(router)
+	/*
+		mux := http.NewServeMux()
+
+		mux.HandleFunc("GET /health", ginHandler.HealthHandler)
+		taskHandler.RegisterRoutes(mux)
+
+		log.Println("server is running on", cfg.HTTPAddr)
+
+			err = http.ListenAndServe(cfg.HTTPAddr, mux)
+			if err != nil {
+				log.Fatal(err)
+			}
+	*/
 
 	log.Println("server is running on", cfg.HTTPAddr)
-
-	err = http.ListenAndServe(cfg.HTTPAddr, mux)
-	if err != nil {
+	if err := router.Run(cfg.HTTPAddr); err != nil {
 		log.Fatal(err)
 	}
+
 }

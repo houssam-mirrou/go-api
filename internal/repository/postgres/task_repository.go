@@ -77,3 +77,22 @@ func (r *TaskRepository) FindAll(ctx context.Context) ([]domain.Task, error) {
 
 	return tasks, nil
 }
+
+func (r *TaskRepository) Find(ctx context.Context, id int64) (domain.Task, error) {
+	query := `
+		SELECT id, title, done, created_at
+		FROM tasks
+		WHERE id = $1
+	`
+	var task domain.Task
+	err := r.db.QueryRow(ctx, query, id).Scan(
+		&task.ID,
+		&task.Title,
+		&task.Done,
+		&task.CreatedAt,
+	)
+	if err != nil {
+		return domain.Task{}, err
+	}
+	return task, nil
+}

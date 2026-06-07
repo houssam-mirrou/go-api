@@ -34,3 +34,13 @@ func (s *TaskService) CreateTask(ctx context.Context, req domain.CreateTaskReque
 func (s *TaskService) ListTasks(ctx context.Context) ([]domain.Task, error) {
 	return s.repo.FindAll(ctx)
 }
+
+func (s *TaskService) Find(ctx context.Context, id int64) (domain.Task, error) {
+	task, err := s.repo.Find(ctx, id)
+	if err != nil {
+		return domain.Task{}, err
+	}
+
+	return task, nil
+
+}
