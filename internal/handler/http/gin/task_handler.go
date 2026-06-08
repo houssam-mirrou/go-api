@@ -25,6 +25,7 @@ func (h *TaskHandler) RegisterRoutes(router *gin.Engine) {
 	router.GET("/tasks", h.ListTasks)
 	router.GET("/tasks/:id", h.Find)
 	router.DELETE("/tasks/:id", h.Delete)
+	router.PUT("/tasks/:id", h.Update)
 }
 
 func (h *TaskHandler) CreateTask(c *gin.Context) {
@@ -82,6 +83,25 @@ func (h *TaskHandler) Delete(c *gin.Context) {
 		return
 	}
 	response.OK(c, "Deleted successfully", deleted)
+}
+
+func (h *TaskHandler) Update(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "Invalid task ID")
+		return
+	}
+	var temp domain.UpdateTaskRequest
+	if err := c.ShouldBindJSON(&temp); err != nil {
+		response.BadRequest(c, "Invalid JSON body")
+		return
+	}
+	task, err := h.service.Update(c.Request.Context(), id, temp)
+	if err != nil {
+		handleTaskError(c, err)
+		return
+	}
+	response.OK(c, "Updated successfully", task)
 }
 
 func handleTaskError(c *gin.Context, err error) {

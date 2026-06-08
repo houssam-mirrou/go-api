@@ -49,3 +49,13 @@ func (s *TaskService) Find(ctx context.Context, id int64) (domain.Task, error) {
 func (s *TaskService) Delete(ctx context.Context, id int64) (bool, error) {
 	return s.repo.Delete(ctx, id)
 }
+
+func (s *TaskService) Update(ctx context.Context, id int64, req domain.UpdateTaskRequest) (domain.Task, error) {
+	req.Title = strings.TrimSpace(req.Title)
+
+	if req.Title == "" {
+		return domain.Task{}, ErrInvalidTaskTitle
+	}
+
+	return s.repo.Update(ctx, id, req)
+}

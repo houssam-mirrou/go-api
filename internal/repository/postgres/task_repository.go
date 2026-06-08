@@ -2,8 +2,10 @@ package postgres
 
 import (
 	"context"
+	"errors"
 
 	"github.com/houssam-mirrou/task-api/internal/domain"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -111,4 +113,32 @@ func (r *TaskRepository) Delete(ctx context.Context, id int64) (bool, error) {
 		return false, domain.ErrTaskNotFound
 	}
 	return true, err
+}
+
+func (r *TaskRepository) Update(ctx context.Context, id int64, req domain.UpdateTaskRequest) (domain.Task, error) {
+	query := `
+		UPDATE tasks
+		SET title = $1, done = $2
+		WHERE id = $3
+		RETURNING id, title, done, created_at
+	`
+
+	var task domain.Task
+
+	err := r.db.QueryRow(ctx, query, req.Title, req.Done, id).Scan(
+		&task.ID,
+		&task.Title,
+		&task.Done,
+		&task.CreatedAt,
+	)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.Task{}, domain.ErrTaskNotFound
+		}
+
+		return domain.Task{}, err
+	}
+
+	return task, nil
 }

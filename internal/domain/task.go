@@ -11,6 +11,11 @@ type Task struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+type UpdateTaskRequest struct {
+	Title string `json:"title"`
+	Done  bool   `json:"done"`
+}
+
 type CreateTaskRequest struct {
 	Title string `json:"title"`
 	Done  bool   `json:"done"`
