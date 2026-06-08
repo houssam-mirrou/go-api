@@ -96,3 +96,19 @@ func (r *TaskRepository) Find(ctx context.Context, id int64) (domain.Task, error
 	}
 	return task, nil
 }
+
+func (r *TaskRepository) Delete(ctx context.Context, id int64) (bool, error) {
+	query := `
+		DELETE 
+		FROM tasks 
+		WHERE id = $1
+	`
+	commandTag, err := r.db.Exec(ctx, query, id)
+	if err != nil {
+		return false, err
+	}
+	if commandTag.RowsAffected() == 0 {
+		return false, domain.ErrTaskNotFound
+	}
+	return true, err
+}

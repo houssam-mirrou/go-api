@@ -2,11 +2,11 @@ package ginhandler
 
 import (
 	"errors"
-	"net/http"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/houssam-mirrou/task-api/internal/domain"
+	"github.com/houssam-mirrou/task-api/internal/response"
 	"github.com/houssam-mirrou/task-api/internal/service"
 )
 
@@ -24,81 +24,74 @@ func (h *TaskHandler) RegisterRoutes(router *gin.Engine) {
 	router.POST("/tasks", h.CreateTask)
 	router.GET("/tasks", h.ListTasks)
 	router.GET("/tasks/:id", h.Find)
+	router.DELETE("/tasks/:id", h.Delete)
 }
 
 func (h *TaskHandler) CreateTask(c *gin.Context) {
 	var req domain.CreateTaskRequest
+
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, domain.TaskResponse{
-			Success: false,
-			Message: "Invalid JSON",
-		})
+		response.BadRequest(c, "Invalid JSON body")
 		return
 	}
 
 	task, err := h.service.CreateTask(c.Request.Context(), req)
 	if err != nil {
-		if errors.Is(err, service.ErrInvalidTaskTitle) {
-			c.JSON(http.StatusBadRequest, domain.TaskResponse{
-				Success: false,
-				Message: err.Error(),
-			})
-			return
-		}
-		c.JSON(http.StatusInternalServerError, domain.TaskResponse{
-			Success: false,
-			Message: "Internal server error",
-		})
+		handleTaskError(c, err)
 		return
 	}
-	c.JSON(http.StatusCreated, domain.TaskResponse{
-		Success: true,
-		Message: "Task created successfully",
-		Task:    task,
-	})
+
+	response.Created(c, "Task created successfully", task)
 }
 
 func (h *TaskHandler) ListTasks(c *gin.Context) {
 	tasks, err := h.service.ListTasks(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, domain.TasksResponse{
-			Success: false,
-			Message: "Internal server error",
-			Tasks:   []domain.Task{},
-		})
+		handleTaskError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, domain.TasksResponse{
-		Success: true,
-		Message: "Tasks fetched successfully",
-		Tasks:   tasks,
-	})
+
+	response.OK(c, "Tasks fetched successfully", tasks)
 }
 
 func (h *TaskHandler) Find(c *gin.Context) {
-	idParam := c.Param("id")
-	id, err := strconv.ParseInt(idParam, 10, 64)
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, domain.TaskResponse{
-			Success: false,
-			Message: "Invalid task ID",
-			Task:    domain.Task{},
-		})
+		response.BadRequest(c, "Invalid task ID")
 		return
 	}
-	task, err := h.service.Find(c.Request.Context(), id)
 
+	task, err := h.service.Find(c.Request.Context(), id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, domain.TaskResponse{
-			Success: false,
-			Message: "Coudn't find your Task",
-			Task:    domain.Task{},
-		})
+		handleTaskError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, domain.TaskResponse{
-		Success: true,
-		Message: "Task fetched successfully",
-		Task:    task,
-	})
+
+	response.OK(c, "Task fetched successfully", task)
+}
+
+func (h *TaskHandler) Delete(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "Invalid task ID")
+		return
+	}
+	deleted, err := h.service.Delete(c.Request.Context(), id)
+	if err != nil {
+		handleTaskError(c, err)
+		return
+	}
+	response.OK(c, "Deleted successfully", deleted)
+}
+
+func handleTaskError(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, domain.ErrTaskNotFound):
+		response.NotFound(c, "Task not found")
+
+	case errors.Is(err, service.ErrInvalidTaskTitle):
+		response.BadRequest(c, err.Error())
+	default:
+		response.InternalServerError(c, "Internal server error")
+	}
 }

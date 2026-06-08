@@ -10,6 +10,7 @@ import (
 )
 
 var ErrInvalidTaskTitle = errors.New("task title is required")
+var ErrTaskNotFound = errors.New("task not found")
 
 type TaskService struct {
 	repo repository.TaskRepository
@@ -43,4 +44,8 @@ func (s *TaskService) Find(ctx context.Context, id int64) (domain.Task, error) {
 
 	return task, nil
 
+}
+
+func (s *TaskService) Delete(ctx context.Context, id int64) (bool, error) {
+	return s.repo.Delete(ctx, id)
 }
